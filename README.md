@@ -1,10 +1,12 @@
 # ☁️ TechCommerce Serverless — Event-Driven Architecture na AWS
 
-![AWS](https://img.shields.io/badge/AWS-Cloud-FF9900?style=for-the-badge&logo=amazonaws&logoColor=white)
-![AWS Lambda](https://img.shields.io/badge/AWS_Lambda-Python_3.12-FF9900?style=for-the-badge&logo=awslambda&logoColor=white)
-![Amazon EventBridge](https://img.shields.io/badge/Amazon_EventBridge-EDA-E7157B?style=for-the-badge&logo=amazonaws&logoColor=white)
-![Amazon S3](https://img.shields.io/badge/Amazon_S3-Storage-569A31?style=for-the-badge&logo=amazons3&logoColor=white)
-![CloudFormation](https://img.shields.io/badge/IaC-CloudFormation-232F3E?style=for-the-badge&logo=amazonaws&logoColor=white)
+![AWS Cloud](https://img.shields.io/badge/AWS-Cloud_Serverless-FF9900?style=for-the-badge)
+![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB?style=for-the-badge&logo=python&logoColor=white)
+![AWS Lambda](https://img.shields.io/badge/AWS_Lambda-4_Functions-FF9900?style=for-the-badge)
+![Amazon EventBridge](https://img.shields.io/badge/Amazon_EventBridge-EDA-E7157B?style=for-the-badge)
+![Amazon S3](https://img.shields.io/badge/Amazon_S3-Lifecycle_%26_AES256-569A31?style=for-the-badge)
+![IaC CloudFormation](https://img.shields.io/badge/IaC-CloudFormation_%26_Serverless-232F3E?style=for-the-badge&logo=serverless&logoColor=white)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue?style=for-the-badge)](LICENSE)
 
 Arquitetura **100% Serverless e Orientada a Eventos (EDA)** projetada e implantada na **Amazon Web Services (AWS)** para automatizar o processamento de pedidos, análise antifraude/estoque, notificações operacionais em tempo real e geração agendada de relatórios de vendas na plataforma de e-commerce **TechCommerce**.
 
@@ -14,7 +16,8 @@ Arquitetura **100% Serverless e Orientada a Eventos (EDA)** projetada e implanta
 
 ## 📌 Visão Geral e Problema Resolvido
 
-Em operações de e-commerce com fortes picos sazonais (*Black Friday*, Natal e promoções relâmpago), arquiteturas tradicionais acopladas e baseadas em servidores dedicados sofrem com:
+Em operações de e-commerce com fortes picos sazonais (_Black Friday_, Natal e promoções relâmpago), arquiteturas tradicionais acopladas e baseadas em servidores dedicados sofrem com:
+
 1. **Gargalos de escalabilidade** durante picos repentinos de pedidos;
 2. **Custos fixos elevados** mantendo máquinas ociosas 24/7 fora do horário de pico;
 3. **Atrasos e falhas humanas** na validação de pedidos, comunicação entre equipes de Logística/Atendimento e consolidação diária de relatórios financeiros.
@@ -106,36 +109,66 @@ flowchart TD
 
 ## ⚙️ Catálogo de Regras no Amazon EventBridge e Microsserviços Lambda
 
-| Regra no EventBridge | Tipo de Gatilho | Padrão / Expressão | Função AWS Lambda Acionada | Responsabilidade |
-| :--- | :--- | :--- | :--- | :--- |
-| `TechCommerce-Rule-1-OrderCreated` | Evento de Domínio | `source: com.techcommerce.orders`<br/>`detail-type: OrderCreated` | `TechCommerce-1-ValidadorPedidos` | Valida itens, disponibilidade de estoque por SKU e `fraud_risk_score <= 80`. Emite `OrderValidated` ou `OrderRejected`. |
-| `TechCommerce-Rule-2-OrderValidated` | Evento de Domínio | `source: com.techcommerce.orders`<br/>`detail-type: OrderValidated` | `TechCommerce-2-AtualizadorStatus` | Atualiza status para `AGUARDANDO_SEPARACAO_LOGISTICA`, persiste em `transacoes/<order_id>.json` no S3 e emite `OrderStatusUpdated`. |
-| `TechCommerce-Rule-3-NotificarEquipes` | Evento de Domínio | `source: com.techcommerce.orders`<br/>`detail-type: OrderStatusUpdated, OrderRejected` | `TechCommerce-3-NotificadorEquipes` | Publica alertas operacionais e antifraude no tópico **Amazon SNS**, notificando Logística e Atendimento por e-mail. |
-| `TechCommerce-Rule-4-RelatorioAgendadoCron` | Agendamento (`Cron`) | `cron(0 3 * * ? *)`<br/>*(Diariamente às 03:00 UTC / 00:00 BRT)* | `TechCommerce-4-GeradorRelatoriosVendas` | Consolida transações do S3, calcula receita total e ticket médio, gera relatórios `.json` e `.csv` em `relatorios/` no S3 e envia resumo via SNS. |
+| Regra no EventBridge                        | Tipo de Gatilho      | Padrão / Expressão                                                                     | Função AWS Lambda Acionada               | Responsabilidade                                                                                                                                  |
+| :------------------------------------------ | :------------------- | :------------------------------------------------------------------------------------- | :--------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `TechCommerce-Rule-1-OrderCreated`          | Evento de Domínio    | `source: com.techcommerce.orders`<br/>`detail-type: OrderCreated`                      | `TechCommerce-1-ValidadorPedidos`        | Valida itens, disponibilidade de estoque por SKU e `fraud_risk_score <= 80`. Emite `OrderValidated` ou `OrderRejected`.                           |
+| `TechCommerce-Rule-2-OrderValidated`        | Evento de Domínio    | `source: com.techcommerce.orders`<br/>`detail-type: OrderValidated`                    | `TechCommerce-2-AtualizadorStatus`       | Atualiza status para `AGUARDANDO_SEPARACAO_LOGISTICA`, persiste em `transacoes/<order_id>.json` no S3 e emite `OrderStatusUpdated`.               |
+| `TechCommerce-Rule-3-NotificarEquipes`      | Evento de Domínio    | `source: com.techcommerce.orders`<br/>`detail-type: OrderStatusUpdated, OrderRejected` | `TechCommerce-3-NotificadorEquipes`      | Publica alertas operacionais e antifraude no tópico **Amazon SNS**, notificando Logística e Atendimento por e-mail.                               |
+| `TechCommerce-Rule-4-RelatorioAgendadoCron` | Agendamento (`Cron`) | `cron(0 3 * * ? *)`<br/>_(Diariamente às 03:00 UTC / 00:00 BRT)_                       | `TechCommerce-4-GeradorRelatoriosVendas` | Consolida transações do S3, calcula receita total e ticket médio, gera relatórios `.json` e `.csv` em `relatorios/` no S3 e envia resumo via SNS. |
+
+---
+
+## 🛡️ Segurança, Governança e FinOps (Boas Práticas AWS)
+
+- **Princípio do Menor Privilégio (AWS IAM):** Execution Role dedicada com permissões restritas exclusivamente ao barramento de eventos (`events:PutEvents`), ao bucket específico do projeto (`s3:PutObject`, `s3:GetObject`, `s3:ListBucket`) e ao tópico SNS (`sns:Publish`).
+- **Proteção de Dados no Amazon S3:** Bloqueio total de acesso público (`PublicAccessBlockConfiguration` ativado em todas as flags) e criptografia padrão em repouso via **SSE-S3 (`AES256`)**.
+- **Otimização de Custos (FinOps):** Política de ciclo de vida automatizada no S3 (`Standard` → `Standard-IA` após 30 dias → `Glacier` após 90 dias) e computação sob demanda com **custo ocioso zero** (_100% compatível com o AWS Free Tier_).
+- **Observabilidade Nativa:** Logs estruturados e métricas de duração/invocação centralizados no **Amazon CloudWatch**.
+
+---
+
+## 🧩 Dois Perfis de IaC no Repositório
+
+O projeto inclui duas especificações complementares de Infraestrutura como Código:
+
+| Aspecto          | `template-cloudformation-aws.yaml` _(Implantação Real — Free Tier)_   | `serverless.yml` + `src/handler.py` _(Referência Produção / Simulador)_                   |
+| :--------------- | :-------------------------------------------------------------------- | :---------------------------------------------------------------------------------------- |
+| **Objetivo**     | Deploy em 1 clique no Console AWS sem custos (testado em `us-east-2`) | Modelo corporativo de referência (`sa-east-1`) e execução local via `simular_execucao.py` |
+| **Event Bus**    | Barramento `default` do EventBridge                                   | Barramento customizado (`techcommerce-event-bus-prod`)                                    |
+| **Persistência** | Amazon S3 (`transacoes/` e `relatorios/`)                             | Amazon RDS PostgreSQL Multi-AZ + Read Replica (relatórios) + S3                           |
+| **Notificações** | 1 tópico SNS (`TechCommerce-Notificacoes-Operacionais`)               | 2 tópicos SNS segregados (Logística e Atendimento)                                        |
+| **Agendamento**  | Diário `cron(0 3 * * ? *)`                                            | Diário `cron(0 3 * * ? *)` + pico promocional `rate(1 hour)`                              |
 
 ---
 
 ## 📸 Evidências Reais de Implantação e Execução na AWS (`us-east-2`)
 
 ### 1. Infraestrutura como Código (AWS CloudFormation — 16 Recursos Provisionados)
+
 ![CloudFormation Stack](docs/screenshots/01_cloudformation_stack.png)
 
 ### 2. Regras Orientadas a Eventos no Amazon EventBridge e Funções no AWS Lambda
-| Regras no Amazon EventBridge | Funções AWS Lambda (`Python 3.12`) |
-| :---: | :---: |
+
+|                  Regras no Amazon EventBridge                   |              Funções AWS Lambda (`Python 3.12`)               |
+| :-------------------------------------------------------------: | :-----------------------------------------------------------: |
 | ![EventBridge Rules](docs/screenshots/02_eventbridge_rules.png) | ![Lambda Functions](docs/screenshots/03_lambda_functions.png) |
 
-### 3. Logs de Execução no Amazon CloudWatch (`~117 ms` de Duração)
-![CloudWatch Logs](docs/screenshots/05_cloudwatch_logs.png)
+### 3. Disparo de Evento no EventBridge e Logs de Execução no CloudWatch (`~117 ms`)
+
+|               Envio do Evento `OrderCreated` no EventBridge               |            Logs de Execução no Amazon CloudWatch            |
+| :-----------------------------------------------------------------------: | :---------------------------------------------------------: |
+| ![EventBridge Send Event](docs/screenshots/04_eventbridge_send_event.png) | ![CloudWatch Logs](docs/screenshots/05_cloudwatch_logs.png) |
 
 ### 4. Persistência de Transações e Relatórios Agendados no Amazon S3
-| Transação Validada (`transacoes/TC-2026-98410.json`) | Relatório Consolidado via Cron às `03:00:07 UTC` (`relatorios/`) |
-| :---: | :---: |
-| ![S3 Transacao](docs/screenshots/06_s3_transacao_json.png) | ![S3 Relatorio](docs/screenshots/07_s3_relatorio_json.png) |
+
+|    Transação Validada (`transacoes/TC-2026-98410.json`)    | Relatório Consolidado via Cron às `03:00:07 UTC` (`relatorios/`) |
+| :--------------------------------------------------------: | :--------------------------------------------------------------: |
+| ![S3 Transacao](docs/screenshots/06_s3_transacao_json.png) |    ![S3 Relatorio](docs/screenshots/07_s3_relatorio_json.png)    |
 
 ### 5. Notificações em Tempo Real Recebidas via Amazon SNS
-| Alerta de Pedido Aprovado (Logística & Atendimento) | Resumo Automático do Relatório de Vendas |
-| :---: | :---: |
+
+|            Alerta de Pedido Aprovado (Logística & Atendimento)            |                Resumo Automático do Relatório de Vendas                |
+| :-----------------------------------------------------------------------: | :--------------------------------------------------------------------: |
 | ![SNS Pedido Aprovado](docs/screenshots/08_sns_email_pedido_aprovado.png) | ![SNS Relatorio](docs/screenshots/09_sns_email_relatorio_agendado.png) |
 
 ---
@@ -144,17 +177,19 @@ flowchart TD
 
 ```text
 projeto-techcommerce/
-├── template-cloudformation-aws.yaml   # Template IaC AWS CloudFormation (Deploy em 1 clique na AWS)
-├── serverless.yml                     # Configuração IaC para Serverless Framework
-├── simular_execucao.py                # Simulador local do barramento de eventos e funções Lambda
+├── template-cloudformation-aws.yaml   # Template IaC AWS CloudFormation (Deploy em 1 clique — 16 recursos)
+├── serverless.yml                     # Especificação IaC de referência (Serverless Framework / sa-east-1)
+├── simular_execucao.py                # Simulador local do barramento EventBridge, RDS, S3, SNS e Lambdas
+├── gerar_diagramas.py                 # Gerador de diagramas HTML/PNG de arquitetura e evidências
 ├── src/
 │   └── handler.py                     # Código-fonte modular das 4 funções Lambda (Python 3.12)
 ├── events/
 │   ├── evento_pedido_criado.json      # Payload de exemplo para disparo no EventBridge (OrderCreated)
 │   └── evento_agendamento_cron.json   # Payload de evento agendado (Scheduled Event)
 ├── output/                            # Artefatos gerados pela simulação local (JSON, CSV e Logs)
+├── diagramas/                         # Diagramas HTML de arquitetura, fluxograma e painel CloudWatch
 └── docs/
-    └── screenshots/                   # Prints reais da execução na AWS (us-east-2)
+    └── screenshots/                   # 9 evidências reais da execução no Console da AWS (us-east-2)
 ```
 
 ---
@@ -162,19 +197,45 @@ projeto-techcommerce/
 ## 🚀 Como Executar o Projeto
 
 ### Opção A: Implantação Real na AWS via CloudFormation (100% Free Tier)
-1. Acesse o Console do **AWS CloudFormation** $\rightarrow$ **Create stack** $\rightarrow$ **With new resources (standard)**.
+
+1. Acesse o Console do **AWS CloudFormation** → **Create stack** → **With new resources (standard)**.
 2. Escolha **Upload a template file** e envie o arquivo [`template-cloudformation-aws.yaml`](template-cloudformation-aws.yaml).
-3. Informe o nome da stack (`TechCommerce-Serverless`) e seu e-mail no parâmetro `EmailNotificacao`.
+3. Informe o nome da stack (`TechCommerce-Serverless`), preencha seu e-mail no parâmetro `EmailNotificacao` e marque a caixa de confirmação de criação de recursos **IAM**.
 4. Confirme a assinatura recebida no seu e-mail pelo **Amazon SNS**.
-5. No console do **Amazon EventBridge** $\rightarrow$ **Event buses** $\rightarrow$ **Send events**, envie um evento com:
+5. No console do **Amazon EventBridge** → **Event buses** → **Send events**, envie um evento com:
    - **Event source**: `com.techcommerce.orders`
    - **Detail type**: `OrderCreated`
-   - **Event detail**: copie o objeto interno do pedido em [`events/evento_pedido_criado.json`](events/evento_pedido_criado.json).
+   - **Event detail**: copie o objeto interno `detail` em [`events/evento_pedido_criado.json`](events/evento_pedido_criado.json).
+6. _(Limpeza após testes)_ Para remover todos os recursos sem custos residuais, esvazie o bucket S3 criado pela stack e clique em **Delete** na stack do CloudFormation.
 
 ### Opção B: Simulação Local (Sem necessidade de conta AWS)
-Basta ter o **Python 3.10+** instalado (não requer bibliotecas externas):
+
+Basta ter **Python 3.10+** instalado (usa apenas a biblioteca padrão, sem dependências externas):
 
 ```bash
+git clone https://github.com/JoaoSouza-ops/projeto-techcommerce.git
+cd projeto-techcommerce
 python simular_execucao.py
 ```
-Os logs detalhados no formato CloudWatch e os relatórios `.json` e `.csv` serão gerados automaticamente no diretório `output/`.
+
+A simulação executa automaticamente **4 cenários completos** (2 pedidos aprovados, 1 pedido rejeitado por estoque insuficiente + score antifraude `92/100`, e o disparo `cron` de fechamento de vendas), gravando os logs no formato CloudWatch e os relatórios `.json` e `.csv` em `output/`.
+
+### Opção C: Deploy via Serverless Framework (Referência de Produção)
+
+Para utilizar o modelo com barramento customizado e tópicos SNS segregados definido em [`serverless.yml`](serverless.yml):
+
+```bash
+npx sls deploy --stage prod
+```
+
+---
+
+## 📄 Licença
+
+Este projeto está licenciado sob a licença **MIT** — consulte o arquivo [LICENSE](LICENSE) para mais detalhes.
+
+## 👨‍💻 Autor
+
+Desenvolvido por **João V. Souza** — Estudante de Engenharia da Computação.  
+[![LinkedIn](https://img.shields.io/badge/LinkedIn-0A66C2?style=flat-square&logo=linkedin&logoColor=white)](https://www.linkedin.com/in/joao-v-souza/)
+[![GitHub](https://img.shields.io/badge/GitHub-181717?style=flat-square&logo=github&logoColor=white)](https://github.com/JoaoSouza-ops)
